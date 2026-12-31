@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Community Outreach | Christ Assets Church</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            primary: '#0f172a',
+            secondary: '#06b6d4',
+            accent: '#f59e0b',
+          },
+          animation: {
+            'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
+          },
+          keyframes: {
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(30px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    
+    /* Smooth scrolling */
+    html { scroll-behavior: smooth; }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #06b6d4; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0891b2; }
+    
+    /* Navigation scroll state */
+    .nav-scrolled {
+      background: rgba(15, 23, 42, 0.98) !important;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
+    }
+    
+    /* Mobile menu */
+    #mobile-menu {
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #mobile-menu.show {
+      transform: translateX(0);
+    }
+    
+    /* Hero slideshow */
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.5s ease-in-out, transform 8s ease-out;
+      transform: scale(1.1);
+    }
+    .slide.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    /* Glass morphism */
+    .glass {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s ease-out;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    /* Gallery card hover */
+    .gallery-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .gallery-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+    
+    /* Lightbox styles */
+    .lb-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .lb-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.3s ease;
+    }
+    .lb-wrap {
+      width: 100%;
+      max-width: 1200px;
+      position: relative;
+    }
+    .lb-img {
+      width: 100%;
+      height: auto;
+      max-height: 85vh;
+      object-fit: contain;
+      border-radius: 12px;
+      opacity: 0;
+      transform: scale(0.95);
+      transition: all 0.3s ease;
+    }
+    .lb-img.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .lb-close {
+      position: absolute;
+      top: -60px;
+      right: 0;
+      background: white;
+      color: #0f172a;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      z-index: 101;
+      transition: transform 0.2s ease;
+    }
+    .lb-close:hover {
+      transform: scale(1.1);
+    }
+    .lb-controls {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .lb-btn {
+      pointer-events: auto;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lb-btn:hover {
+      background: rgba(255,255,255,0.2);
+      transform: scale(1.1);
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    /* Touch targets */
+    .touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    
+    /* Mobile optimizations */
+    @media (max-width: 640px) {
+      .hero-text h1 { font-size: 2rem !important; }
+      .section-title { font-size: 1.75rem !important; }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased">
+
+  <!-- Navigation -->
+  <nav id="navbar" class="fixed w-full z-50 transition-all duration-300 bg-transparent text-white py-3 md:py-4">
+    <div class="container mx-auto px-4 md:px-6 flex justify-between items-center">
+      <a href="index.html" class="flex items-center gap-2 md:gap-3">
+        <img src="logo.png" alt="CAC Logo" class="h-10 md:h-12 w-auto drop-shadow-lg">
+        <div class="hidden sm:block">
+          <h1 class="font-bold text-base md:text-lg leading-tight">CAC Great Challenge</h1>
+          <p class="text-xs text-cyan-300">Christ Assets Church</p>
+        </div>
+      </a>
+      
+      <button id="menu-btn" class="md:hidden text-white focus:outline-none hover:text-cyan-300 transition p-2 touch-target" aria-label="Open menu">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+      
+      <ul class="hidden md:flex items-center gap-6 lg:gap-8 font-medium text-sm lg:text-base">
+        <li><a href="index.html#home" class="hover:text-cyan-300 transition relative group py-2">Home<span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-cyan-400 transition-all group-hover:w-full"></span></a></li>
+        <li><a href="index.html#about" class="hover:text-cyan-300 transition relative group py-2">About<span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-cyan-400 transition-all group-hover:w-full"></span></a></li>
+        <li><a href="index.html#events" class="hover:text-cyan-300 transition relative group py-2">Events<span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-cyan-400 transition-all group-hover:w-full"></span></a></li>
+        <li><a href="index.html#live" class="hover:text-cyan-300 transition relative group py-2">Live<span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-cyan-400 transition-all group-hover:w-full"></span></a></li>
+        <li><a href="index.html#contact" class="hover:text-cyan-300 transition relative group py-2">Contact<span class="absolute -bottom-1 left-0 w-0 h-0.5 bg-cyan-400 transition-all group-hover:w-full"></span></a></li>
+        <li><a href="outreach.html" class="bg-cyan-500 hover:bg-cyan-600 px-4 lg:px-6 py-2 rounded-full transition text-sm">Outreach</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="fixed inset-y-0 left-0 w-72 sm:w-80 bg-primary z-50 shadow-2xl md:hidden">
+    <div class="p-6 h-full flex flex-col">
+      <button id="close-menu" class="absolute top-4 right-4 text-white hover:text-cyan-300 p-2 touch-target" aria-label="Close menu">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+      
+      <div class="mt-12 flex flex-col gap-1 flex-1">
+        <a href="index.html#home" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="home" class="w-5 h-5"></i> Home
+        </a>
+        <a href="index.html#about" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="info" class="w-5 h-5"></i> About
+        </a>
+        <a href="greatchallenge.html" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="book-open" class="w-5 h-5"></i> Bible College
+        </a>
+        <a href="index.html#events" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="calendar" class="w-5 h-5"></i> Events
+        </a>
+        <a href="index.html#live" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="video" class="w-5 h-5"></i> Live Stream
+        </a>
+        <a href="index.html#contact" class="text-lg text-white hover:text-cyan-300 transition flex items-center gap-3 py-3 px-2 rounded-lg hover:bg-white/10">
+          <i data-lucide="mail" class="w-5 h-5"></i> Contact
+        </a>
+        <a href="outreach.html" class="text-lg text-cyan-300 font-semibold transition flex items-center gap-3 py-3 px-2 rounded-lg bg-white/10">
+          <i data-lucide="heart-handshake" class="w-5 h-5"></i> Outreach
+        </a>
+      </div>
+      
+      <!-- Mobile Social Links -->
+      <div class="border-t border-white/20 pt-6 mt-auto">
+        <p class="text-white/60 text-sm mb-4">Follow Us</p>
+        <div class="flex gap-4">
+          <a href="https://www.facebook.com/christassetschurch" target="_blank" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#1877F2] transition">
+            <i data-lucide="facebook" class="w-5 h-5"></i>
+          </a>
+          <a href="https://www.instagram.com/christassetschurch13" target="_blank" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#E4405F] transition">
+            <i data-lucide="instagram" class="w-5 h-5"></i>
+          </a>
+          <a href="https://www.tiktok.com/@christassets" target="_blank" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-black transition">
+            <i data-lucide="music-2" class="w-5 h-5"></i>
+          </a>
+          <a href="https://www.youtube.com/@CHRISTASSETSCHURCH" target="_blank" class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#FF0000] transition">
+            <i data-lucide="youtube" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="menu-overlay" class="fixed inset-0 bg-black/60 z-40 hidden md:hidden backdrop-blur-sm" onclick="toggleMenu()"></div>
+
+  <!-- Hero Section -->
+  <section class="relative h-[50vh] md:h-[60vh] overflow-hidden flex items-center">
+    <!-- Slideshow -->
+    <div class="absolute inset-0">
+      <div class="slide active bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1559027615-cd4628902d4a?w=1920&q=80');"></div>
+      <div class="slide bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=1920&q=80');"></div>
+      <div class="slide bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1593113598332-cd288d649433?w=1920&q=80');"></div>
+    </div>
+    
+    <!-- Overlay -->
+    <div class="absolute inset-0 bg-gradient-to-b from-primary/80 via-primary/50 to-primary/80"></div>
+    
+    <!-- Content -->
+    <div class="relative z-10 w-full px-4 sm:px-6 lg:px-8 pt-20">
+      <div class="max-w-4xl mx-auto text-center hero-text">
+        <p class="text-cyan-300 font-semibold tracking-widest uppercase mb-3 text-sm md:text-base animate-fade-in-up">Serving Our Community</p>
+        <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4 md:mb-6 leading-tight">
+          Community <span class="text-cyan-400">Outreach</span>
+        </h1>
+        <p class="text-base md:text-lg lg:text-xl text-gray-200 max-w-2xl mx-auto font-light px-4">
+          From helping hands to joyful smiles, see the spirit of giving and community in action during our church outreach programs.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content (rendered dynamically from site-data.json) -->
+  <main id="outreach-main" class="container mx-auto px-4 sm:px-6 py-12 md:py-20 space-y-16 md:space-y-24">
+    <div class="text-center py-12 text-gray-500">Loading outreach gallery...</div>
+  </main>
+
+  <!-- CTA Section -->
+  <section class="py-12 md:py-20 bg-primary relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+    <div class="container mx-auto px-4 sm:px-6 relative z-10 text-center">
+      <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4">Want to Join Our Next Outreach?</h2>
+      <p class="text-gray-300 mb-6 md:mb-8 max-w-2xl mx-auto text-sm md:text-base">Be part of something bigger. Together, we can make a difference in our community.</p>
+      <a href="index.html#contact" class="inline-flex items-center gap-2 bg-cyan-500 hover:bg-cyan-600 text-white px-6 py-3 md:px-8 md:py-4 rounded-full font-semibold transition text-sm md:text-base touch-target">
+        <i data-lucide="hand-heart" class="w-5 h-5"></i>
+        Get Involved
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-primary text-white py-8 md:py-12 border-t border-white/10">
+    <div class="container mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 mb-6 md:mb-8">
+        <div class="sm:col-span-2 lg:col-span-1">
+          <div class="flex items-center gap-3 mb-4">
+            <img src="logo.png" alt="CAC Logo" class="h-10 md:h-12 w-auto">
+            <div>
+              <h3 class="font-bold text-base md:text-lg">CAC Great Challenge</h3>
+              <p class="text-cyan-300 text-xs">Christ Assets Church</p>
+            </div>
+          </div>
+          <p class="text-gray-400 text-xs md:text-sm mb-4 max-w-xs">Raising champions through the Word. Join us in our mission to prayerfully challenge barriers through the power of the Holy Ghost.</p>
+          <div class="flex gap-3">
+            <a href="https://www.facebook.com/christassetschurch" target="_blank" class="w-9 h-9 md:w-10 md:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#1877F2] transition touch-target">
+              <i data-lucide="facebook" class="w-4 h-4 md:w-5 md:h-5"></i>
+            </a>
+            <a href="https://www.instagram.com/christassetschurch13" target="_blank" class="w-9 h-9 md:w-10 md:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#E4405F] transition touch-target">
+              <i data-lucide="instagram" class="w-4 h-4 md:w-5 md:h-5"></i>
+            </a>
+            <a href="https://www.tiktok.com/@christassets" target="_blank" class="w-9 h-9 md:w-10 md:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-black transition touch-target">
+              <i data-lucide="music-2" class="w-4 h-4 md:w-5 md:h-5"></i>
+            </a>
+            <a href="https://www.youtube.com/@CHRISTASSETSCHURCH" target="_blank" class="w-9 h-9 md:w-10 md:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[#FF0000] transition touch-target">
+              <i data-lucide="youtube" class="w-4 h-4 md:w-5 md:h-5"></i>
+            </a>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="font-bold text-base md:text-lg mb-3 md:mb-4">Quick Links</h4>
+          <ul class="space-y-2 text-gray-400 text-xs md:text-sm">
+            <li><a href="index.html#home" class="hover:text-cyan-300 transition py-1 block">Home</a></li>
+            <li><a href="index.html#about" class="hover:text-cyan-300 transition py-1 block">About Us</a></li>
+            <li><a href="index.html#events" class="hover:text-cyan-300 transition py-1 block">Events</a></li>
+            <li><a href="greatchallenge.html" class="hover:text-cyan-300 transition py-1 block">Bible College</a></li>
+            <li><a href="index.html#live" class="hover:text-cyan-300 transition py-1 block">Live Stream</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="font-bold text-base md:text-lg mb-3 md:mb-4">Service Times</h4>
+          <ul class="space-y-2 text-gray-400 text-xs md:text-sm">
+            <li>Sunday: 8:00 AM - 10:00 AM</li>
+            <li>Monday Bible Study: 5:30 PM</li>
+            <li>Tuesday Blessing Hour: 5:30 PM</li>
+            <li>3rd Friday Prayer Night: 11:00 PM</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-base md:text-lg mb-3 md:mb-4">Contact</h4>
+          <ul class="space-y-2 text-gray-400 text-xs md:text-sm">
+            <li class="flex items-start gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i>
+              <span>50/52 Great Challenge RD,<br>Unity Estate, Iba, Lagos</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <i data-lucide="mail" class="w-4 h-4 shrink-0"></i>
+              <a href="mailto:christassests@gmail.com" class="hover:text-cyan-300 transition">christassests@gmail.com</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="border-t border-white/10 pt-6 md:pt-8 flex flex-col sm:flex-row justify-between items-center gap-3 md:gap-4">
+        <p class="text-gray-400 text-xs md:text-sm text-center sm:text-left">&copy; 2026 CAC Great Challenge. All rights reserved.</p>
+        <p class="text-gray-500 text-xs md:text-sm text-center sm:text-right">Built with faith and love &bull; <a href="admin.html" class="hover:text-cyan-300 transition underline decoration-dotted">Admin</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lb-backdrop" aria-hidden="true" role="dialog" aria-label="Image viewer">
+    <div class="lb-wrap">
+      <button id="lb-close" class="lb-close" aria-label="Close" onclick="closeLightbox()">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+      <img id="lb-image" class="lb-img" src="" alt="">
+      <div class="lb-controls">
+        <button id="lb-prev" class="lb-btn" aria-label="Previous" onclick="changeImage(-1)">
+          <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <button id="lb-next" class="lb-btn" aria-label="Next" onclick="changeImage(1)">
+          <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="site-data-default.js"></script>
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+    
+    // Gallery data (populated from site-data.json)
+    let galleries = {};
+    let currentGallery = [];
+    let currentIndex = 0;
+    
+    // Mobile menu toggle
+    const menuBtn = document.getElementById('menu-btn');
+    const closeMenu = document.getElementById('close-menu');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const menuOverlay = document.getElementById('menu-overlay');
+    const body = document.body;
+    
+    function toggleMenu() {
+      const isOpen = mobileMenu.classList.contains('show');
+      if (isOpen) {
+        mobileMenu.classList.remove('show');
+        menuOverlay.classList.add('hidden');
+        body.style.overflow = '';
+      } else {
+        mobileMenu.classList.add('show');
+        menuOverlay.classList.remove('hidden');
+        body.style.overflow = 'hidden';
+      }
+    }
+    
+    menuBtn.addEventListener('click', toggleMenu);
+    closeMenu.addEventListener('click', toggleMenu);
+    
+    // Close mobile menu when clicking links
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', toggleMenu);
+    });
+    
+    // Navigation scroll effect
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.classList.add('nav-scrolled');
+        navbar.classList.remove('py-3', 'md:py-4', 'bg-transparent');
+        navbar.classList.add('py-2', 'md:py-3');
+      } else {
+        navbar.classList.remove('nav-scrolled');
+        navbar.classList.remove('py-2', 'md:py-3');
+        navbar.classList.add('py-3', 'md:py-4');
+      }
+    });
+    
+    // Hero slideshow
+    let slideIndex = 0;
+    const slides = document.querySelectorAll('.slide');
+    
+    function showSlides() {
+      slides.forEach((slide) => slide.classList.remove('active'));
+      slideIndex = (slideIndex + 1) % slides.length;
+      slides[slideIndex].classList.add('active');
+    }
+    
+    setInterval(showSlides, 6000);
+    
+    // Scroll reveal animation
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+    
+    function observeReveals() {
+      document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+    }
+    
+    function renderOutreachPage(siteData) {
+      const main = document.getElementById('outreach-main');
+      const sections = (siteData.outreach && Array.isArray(siteData.outreach.sections)) ? siteData.outreach.sections : [];
+      galleries = {};
+      
+      if (sections.length === 0) {
+        main.innerHTML = '<p class="text-center text-gray-500 py-12">No outreach sections added yet.</p>';
+        return;
+      }
+      
+      const html = sections.map(sec => {
+        const key = 'out:' + sec.id;
+        const safeKey = cacEscapeHtml(key);
+        const list = Array.isArray(sec.images) ? sec.images : [];
+        galleries[key] = list;
+        const theme = cacGetTheme(sec.theme);
+        const iconName = cacEscapeHtml(sec.icon || 'heart-handshake');
+        const badgeHtml = sec.badge
+          ? `<div class="inline-flex items-center gap-2 ${theme.badge} px-4 py-2 rounded-full mb-4"><i data-lucide="${iconName}" class="w-4 h-4"></i><span class="text-sm font-semibold">${cacEscapeHtml(sec.badge)}</span></div>`
+          : '';
+        const descHtml = sec.description
+          ? `<p class="text-gray-600 max-w-2xl mx-auto text-sm md:text-base">${cacEscapeHtml(sec.description)}</p>`
+          : '';
+        
+        let gridHtml = '<p class="text-center text-gray-400 text-sm py-8 bg-white rounded-2xl border border-dashed border-gray-200">No photos added yet.</p>';
+        if (list.length > 0) {
+          const shown = list.slice(0, 5);
+          const gridCols = shown.length <= 4
+            ? 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 max-w-4xl mx-auto'
+            : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4';
+          const cards = shown.map((img, idx) => {
+            const visClass = idx === 0 ? 'col-span-2 md:col-span-1' : (idx < 3 ? 'hidden md:block' : 'hidden lg:block');
+            const overlay = idx === 0
+              ? '<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4"><span class="text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="maximize-2" class="w-4 h-4"></i> View Gallery</span></div>'
+              : '';
+            return `
+              <div class="${visClass}">
+                <div class="relative group cursor-pointer gallery-card rounded-xl overflow-hidden shadow-lg h-48 md:h-64" data-gallery="${safeKey}" data-index="${idx}">
+                  <img src="${cacEscapeHtml(cacSafeImgSrc(img.src))}" alt="${cacEscapeHtml(img.alt || '')}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                  ${overlay}
+                </div>
+              </div>`;
+          }).join('');
+          const btnVisibility = list.length > 5 ? '' : 'md:hidden';
+          const btnLabel = list.length > 1 ? `View All ${list.length} Photos` : 'View Photo';
+          gridHtml = `
+            <div class="${gridCols}">${cards}</div>
+            <div class="${btnVisibility} mt-4 text-center">
+              <button type="button" data-gallery="${safeKey}" data-index="0" class="inline-flex items-center gap-2 ${theme.btn} text-white px-6 py-3 rounded-full font-semibold text-sm touch-target transition">
+                <i data-lucide="images" class="w-4 h-4"></i> ${btnLabel}
+              </button>
+            </div>`;
+        }
+        
+        return `
+          <section class="reveal">
+            <div class="text-center mb-8 md:mb-12">
+              ${badgeHtml}
+              <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-primary mb-4 section-title">${cacEscapeHtml(sec.title)}</h2>
+              ${descHtml}
+            </div>
+            ${gridHtml}
+          </section>`;
+      }).join('');
+      
+      main.innerHTML = html;
+      lucide.createIcons();
+      observeReveals();
+    }
+    
+    // Delegate clicks on gallery items/buttons safely
+    document.getElementById('outreach-main').addEventListener('click', (e) => {
+      const trigger = e.target.closest('[data-gallery]');
+      if (!trigger) return;
+      openLightbox(trigger.getAttribute('data-gallery'), Number(trigger.getAttribute('data-index')) || 0);
+    });
+    
+    // Lightbox functions
+    function openLightbox(galleryName, index) {
+      currentGallery = galleries[galleryName] || [];
+      if (currentGallery.length === 0) return;
+      currentIndex = index;
+      updateLightboxImage();
+      document.getElementById('lightbox').classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('show');
+      document.body.style.overflow = '';
+    }
+    
+    function changeImage(direction) {
+      if (currentGallery.length === 0) return;
+      currentIndex = (currentIndex + direction + currentGallery.length) % currentGallery.length;
+      updateLightboxImage();
+    }
+    
+    function updateLightboxImage() {
+      const img = document.getElementById('lb-image');
+      const item = currentGallery[currentIndex];
+      if (!item) return;
+      img.classList.remove('visible');
+      setTimeout(() => {
+        img.src = cacSafeImgSrc(item.src);
+        img.alt = item.alt || `Outreach photo ${currentIndex + 1}`;
+        img.classList.add('visible');
+      }, 50);
+    }
+    
+    // Keyboard navigation for lightbox
+    document.addEventListener('keydown', (e) => {
+      const lightbox = document.getElementById('lightbox');
+      if (!lightbox.classList.contains('show')) return;
+      
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') changeImage(-1);
+      if (e.key === 'ArrowRight') changeImage(1);
+    });
+    
+    // Close lightbox on backdrop click
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeLightbox();
+    });
+    
+    // Handle window resize
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (window.innerWidth >= 768) {
+          mobileMenu.classList.remove('show');
+          menuOverlay.classList.add('hidden');
+          body.style.overflow = '';
+        }
+      }, 250);
+    });
+    
+    // Load and render outreach content
+    cacLoadSiteData().then(({ data, source }) => {
+      renderOutreachPage(data);
+      if (source === 'draft') cacShowPreviewBanner();
+    });
+  </script>
+
+</body>
+</html>

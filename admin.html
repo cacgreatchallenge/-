@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Panel | CAC Great Challenge</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: '#0f172a',
+            secondary: '#06b6d4',
+            accent: '#f59e0b'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-btn.active {
+      background-color: #06b6d4;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+    }
+    .drop-active {
+      border-color: #06b6d4 !important;
+      background-color: rgba(6, 182, 212, 0.08) !important;
+    }
+    .broken-img-tile img { display: none; }
+    .broken-img-tile .broken-fallback { display: flex !important; }
+    .toast-enter { animation: toastIn 0.25s ease-out; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Auth Loading Screen -->
+  <div id="auth-loading" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center">
+    <div class="text-center space-y-3">
+      <img src="logo.png" alt="CAC Logo" class="h-14 w-auto mx-auto opacity-90" />
+      <p class="text-sm font-medium text-slate-600">Connecting to Supabase...</p>
+    </div>
+  </div>
+
+  <!-- Login View -->
+  <div id="login-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-primary to-slate-800">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6">
+      <div class="text-center space-y-2">
+        <img src="logo.png" alt="CAC Logo" class="h-14 w-auto mx-auto" />
+        <h1 class="text-2xl font-bold text-primary">CAC Admin Panel</h1>
+        <p class="text-sm text-slate-500">Sign in to manage Gallery, Outreach, and Storage photos.</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">Admin Email</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none text-sm" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none text-sm" />
+        </div>
+        <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3.5 py-2.5"></div>
+        <button type="submit" id="login-submit" class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-semibold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Sign In
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-slate-100 text-center text-xs text-slate-400">
+        <a href="index.html" class="hover:text-cyan-600 transition">&larr; Back to website</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unauthorized View (signed in, but email not in public.site_admins) -->
+  <div id="unauthorized-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-amber-200 p-6 sm:p-8 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-alert" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-primary">Admin Access Required</h1>
+          <p class="text-xs text-slate-500">Signed in as <strong id="unauth-email"></strong></p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Your account is signed in, but this email is not listed in <code class="bg-slate-100 px-1.5 py-0.5 rounded">public.site_admins</code> yet. Add it in your Supabase SQL Editor using:
+      </p>
+      <pre id="unauth-sql" class="bg-slate-950 text-cyan-200 rounded-xl p-3.5 text-xs overflow-x-auto"></pre>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" id="unauth-retry" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white text-sm font-semibold transition">I've Added It — Check Again</button>
+        <button type="button" id="unauth-signout" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin App Shell -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-primary text-white sticky top-0 z-40 shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" class="flex items-center gap-2.5 shrink-0" title="Back to website">
+            <img src="logo.png" alt="CAC Logo" class="h-9 w-auto" />
+          </a>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base sm:text-lg leading-tight truncate">CAC Admin Panel</h1>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="status-text" class="text-slate-300 truncate">Synced with Supabase</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-preview" class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Preview</span>
+          </button>
+          <button type="button" id="btn-save" class="inline-flex items-center gap-1.5 bg-cyan-500 hover:bg-cyan-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold shadow transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Save Changes</span>
+          </button>
+          <button type="button" id="btn-signout" class="inline-flex items-center gap-1.5 bg-white/10 hover:bg-red-500/80 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition" title="Sign out">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden md:inline">Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-slate-200 sticky top-[60px] z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <button type="button" data-tab="gallery" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="images" class="w-4 h-4"></i> Gallery Sections
+        </button>
+        <button type="button" data-tab="special" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="star" class="w-4 h-4"></i> Special Events
+        </button>
+        <button type="button" data-tab="leadership" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="users" class="w-4 h-4"></i> Leadership
+        </button>
+        <button type="button" data-tab="outreach" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="heart-handshake" class="w-4 h-4"></i> Outreach Sections
+        </button>
+        <button type="button" data-tab="media" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i> Media Library
+        </button>
+        <button type="button" data-tab="settings" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition ml-auto">
+          <i data-lucide="settings" class="w-4 h-4"></i> Backup &amp; Info
+        </button>
+      </div>
+    </div>
+
+    <!-- Unsaved changes banner -->
+    <div id="pending-bar" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span>You have unsaved changes. Click <strong>Save Changes</strong> to update the live website instantly.</span>
+        </div>
+        <button type="button" id="btn-discard" class="text-amber-800 hover:text-amber-950 underline font-medium">Revert unsaved</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main id="admin-main" class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1"></main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+      <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span>Signed in as <strong id="footer-email"></strong></span>
+        <a href="gallery.html" target="_blank" class="text-cyan-600 hover:underline">Open Gallery</a>
+        <a href="outreach.html" target="_blank" class="text-cyan-600 hover:underline">Open Outreach</a>
+        <a href="index.html" target="_blank" class="text-cyan-600 hover:underline">Open Home</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-panel" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <h2 id="modal-title" class="font-bold text-lg text-primary"></h2>
+        <button type="button" id="modal-close" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500" aria-label="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+      <div id="modal-footer" class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Supabase Client + Shared Config & Defaults -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="site-data-default.js"></script>
+
+  <script>
+    (function () {
+      const MAX_RESIZE_WIDTH = 1600;
+      const JPEG_QUALITY = 0.82;
+      const cfg = window.CAC_SUPABASE_CONFIG;
+      const sb = window.cacGetSupabaseClient();
+
+      const state = {
+        user: null,
+        isAdmin: false,
+        data: null,
+        baselineJson: '',
+        updatedAt: null,
+        activeTab: 'gallery',
+        dirty: false,
+        autoResize: true,
+        uploading: false,
+        mediaItems: [],
+        mediaLoading: false,
+        mediaError: ''
+      };
+
+      const authLoadingEl = document.getElementById('auth-loading');
+      const loginViewEl = document.getElementById('login-view');
+      const unauthViewEl = document.getElementById('unauthorized-view');
+      const appViewEl = document.getElementById('app-view');
+      const mainEl = document.getElementById('admin-main');
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalTitle = document.getElementById('modal-title');
+      const modalBody = document.getElementById('modal-body');
+      const modalFooter = document.getElementById('modal-footer');
+
+      // ─── Helpers ───────────────────────────────────────────────────────────
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function slugify(str) {
+        return String(str || '')
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'section';
+      }
+
+      function makeUniqueId(baseTitle, existingList) {
+        const base = slugify(baseTitle);
+        const used = new Set((existingList || []).map(x => x.id));
+        if (!used.has(base)) return base;
+        let i = 2;
+        while (used.has(`${base}-${i}`)) i++;
+        return `${base}-${i}`;
+      }
+
+      function makeStorageObjectPath(fileName, prefix, outMime) {
+        const baseName = String(fileName || 'photo.jpg').split(/[\\/]/).pop();
+        const dotIdx = baseName.lastIndexOf('.');
+        let stem = dotIdx > 0 ? baseName.slice(0, dotIdx) : baseName;
+        let ext = dotIdx > 0 ? baseName.slice(dotIdx + 1).toLowerCase() : 'jpg';
+        if (outMime === 'image/jpeg') ext = 'jpg';
+        else if (outMime === 'image/png') ext = 'png';
+        else if (outMime === 'image/webp') ext = 'webp';
+        else if (outMime === 'image/gif') ext = 'gif';
+        if (!['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) ext = 'jpg';
+        stem = stem.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || slugify(prefix || 'photo');
+        const ts = Date.now().toString(36);
+        const rand = Math.random().toString(36).slice(2, 6);
+        return `${slugify(prefix || 'general')}-${stem}-${ts}-${rand}.${ext}`;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '—';
+        if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '';
+        try {
+          return new Date(iso).toLocaleString();
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function showToast(message, type) {
+        const wrap = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-red-600 text-white',
+          info: 'bg-primary text-white',
+          warn: 'bg-amber-500 text-slate-950'
+        };
+        const el = document.createElement('div');
+        el.className = `toast-enter px-4 py-3 rounded-xl shadow-xl text-sm font-medium ${colors[type] || colors.info}`;
+        el.textContent = message;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s';
+          setTimeout(() => el.remove(), 260);
+        }, 3800);
+      }
+
+      function setView(viewName) {
+        authLoadingEl.classList.toggle('hidden', viewName !== 'loading');
+        loginViewEl.classList.toggle('hidden', viewName !== 'login');
+        unauthViewEl.classList.toggle('hidden', viewName !== 'unauthorized');
+        appViewEl.classList.toggle('hidden', viewName !== 'app');
+        lucide.createIcons();
+      }
+
+      function getReferencedStoragePaths() {
+        const set = new Set();
+        const check = (src) => {
+          const p = window.cacGetStoragePathFromUrl(src);
+          if (p) set.add(p);
+        };
+        const g = (state.data && state.data.gallery) || {};
+        (g.leadership || []).forEach(x => check(x.src));
+        (g.associatePastors || []).forEach(x => check(x.src));
+        (g.sections || []).forEach(sec => (sec.images || []).forEach(img => check(img.src)));
+        if (g.specialEvents) {
+          check(g.specialEvents.coverImage);
+          (g.specialEvents.subsections || []).forEach(sub => (sub.images || []).forEach(img => check(img.src)));
+        }
+        ((state.data && state.data.outreach && state.data.outreach.sections) || []).forEach(sec => {
+          (sec.images || []).forEach(img => check(img.src));
+        });
+        return set;
+      }
+
+      function updateDirtyStatus() {
+        const currentJson = JSON.stringify(state.data, null, 2);
+        state.dirty = currentJson !== state.baselineJson;
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        const bar = document.getElementById('pending-bar');
+
+        if (state.dirty) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          txt.textContent = 'Unsaved changes';
+          bar.classList.remove('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          txt.textContent = state.updatedAt ? `Saved • ${formatDate(state.updatedAt)}` : 'Synced with Supabase';
+          bar.classList.add('hidden');
+        }
+      }
+
+      function markChanged() {
+        updateDirtyStatus();
+        try {
+          localStorage.setItem(window.CAC_DRAFT_STORAGE_KEY, JSON.stringify(state.data));
+        } catch (err) {
+          console.warn('Could not save local preview draft:', err);
+        }
+      }
+
+      // ─── Image Resize & Supabase Storage Upload / Delete ───────────────────
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Failed to read image file.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function loadHtmlImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.src = src;
+        });
+      }
+
+      function canvasToBlob(canvas, mime, quality) {
+        return new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
+      }
+
+      async function prepareBlobForUpload(file) {
+        if (!file.type || !file.type.startsWith('image/')) {
+          throw new Error(`${file.name} is not a supported image file.`);
+        }
+        const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        let blob = file;
+        let outMime = allowed.includes(file.type) ? file.type : 'image/jpeg';
+
+        const shouldTryResize = state.autoResize && file.type !== 'image/gif' && (file.size > 500 * 1024 || !allowed.includes(file.type));
+        if (shouldTryResize) {
+          try {
+            const dataUrl = await fileToDataUrl(file);
+            const img = await loadHtmlImage(dataUrl);
+            const scale = img.width > MAX_RESIZE_WIDTH ? (MAX_RESIZE_WIDTH / img.width) : 1;
+            const targetW = Math.round(img.width * scale);
+            const targetH = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            canvas.getContext('2d').drawImage(img, 0, 0, targetW, targetH);
+            const targetMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            const converted = await canvasToBlob(canvas, targetMime, targetMime === 'image/jpeg' ? JPEG_QUALITY : undefined);
+            if (converted && (converted.size < file.size || !allowed.includes(file.type))) {
+              blob = converted;
+              outMime = targetMime;
+            }
+          } catch (err) {
+            console.warn('Resize skipped:', err);
+          }
+        }
+        if (blob.size > 10 * 1024 * 1024) {
+          throw new Error(`${file.name} exceeds the 10 MB upload limit.`);
+        }
+        return { blob, outMime };
+      }
+
+      async function uploadImageToSupabase(file, prefix) {
+        const { blob, outMime } = await prepareBlobForUpload(file);
+        const objectPath = makeStorageObjectPath(file.name, prefix, outMime);
+
+        const { error: uploadErr } = await sb.storage
+          .from(cfg.bucket)
+          .upload(objectPath, blob, {
+            contentType: outMime,
+            cacheControl: '31536000',
+            upsert: false
+          });
+        if (uploadErr) throw new Error(uploadErr.message || 'Upload failed.');
+
+        const { data: pubData } = sb.storage.from(cfg.bucket).getPublicUrl(objectPath);
+        return { publicUrl: pubData.publicUrl, objectPath, size: blob.size };
+      }
+
+      async function deleteStoragePaths(paths) {
+        const unique = [...new Set((paths || []).filter(Boolean))];
+        if (unique.length === 0) return { deleted: 0 };
+        const { error } = await sb.storage.from(cfg.bucket).remove(unique);
+        if (error) throw new Error(error.message || 'Failed to delete file(s) from Storage.');
+        return { deleted: unique.length };
+      }
+
+      async function loadMediaLibrary() {
+        state.mediaLoading = true;
+        state.mediaError = '';
+        if (state.activeTab === 'media') renderActiveTab();
+        try {
+          const { data, error } = await sb.storage
+            .from(cfg.bucket)
+            .list('', { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } });
+          if (error) throw error;
+          state.mediaItems = (data || []).filter(item => item.name && !item.name.endsWith('/'));
+        } catch (err) {
+          state.mediaError = err.message || 'Could not load Media Library.';
+        } finally {
+          state.mediaLoading = false;
+          if (state.activeTab === 'media') renderActiveTab();
+        }
+      }
+
+      // ─── Supabase Database Load & Save ─────────────────────────────────────
+      async function loadSiteContentFromSupabase() {
+        const { data: row, error } = await sb
+          .from('site_content')
+          .select('data, updated_at')
+          .eq('id', cfg.contentId)
+          .maybeSingle();
+        if (error) throw error;
+        if (row && row.data && row.data.gallery && row.data.outreach) {
+          state.data = deepClone(row.data);
+          state.updatedAt = row.updated_at || null;
+        } else {
+          state.data = deepClone(window.CAC_DEFAULT_DATA);
+          state.updatedAt = null;
+        }
+        state.baselineJson = JSON.stringify(state.data, null, 2);
+        updateDirtyStatus();
+      }
+
+      async function saveChangesToSupabase(silent) {
+        const saveBtn = document.getElementById('btn-save');
+        const originalHtml = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Saving...</span>';
+        lucide.createIcons();
+
+        try {
+          const { data: savedRow, error } = await sb
+            .from('site_content')
+            .upsert({ id: cfg.contentId, data: state.data }, { onConflict: 'id' })
+            .select('updated_at')
+            .single();
+          if (error) throw error;
+          state.baselineJson = JSON.stringify(state.data, null, 2);
+          state.updatedAt = (savedRow && savedRow.updated_at) || new Date().toISOString();
+          updateDirtyStatus();
+          localStorage.removeItem(window.CAC_DRAFT_STORAGE_KEY);
+          if (!silent) showToast('Saved! Changes are now live on Gallery & Outreach.', 'success');
+          return true;
+        } catch (err) {
+          showToast('Save failed: ' + (err.message || err), 'error');
+          return false;
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = originalHtml;
+          lucide.createIcons();
+        }
+      }
+
+      // ─── Modal helpers ─────────────────────────────────────────────────────
+      function openModal({ title, bodyHtml, footerHtml }) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = bodyHtml;
+        modalFooter.innerHTML = footerHtml || '';
+        modalBackdrop.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.add('hidden');
+        modalBody.innerHTML = '';
+        modalFooter.innerHTML = '';
+      }
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      function confirmAction({ title, message, extraHtml, confirmLabel, onConfirm }) {
+        openModal({
+          title,
+          bodyHtml: `<p class="text-sm text-slate-600 leading-relaxed">${cacEscapeHtml(message)}</p>${extraHtml || ''}`,
+          footerHtml: `
+            <button type="button" id="cf-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200 transition">Cancel</button>
+            <button type="button" id="cf-ok" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white transition">${cacEscapeHtml(confirmLabel || 'Delete')}</button>`
+        });
+        document.getElementById('cf-cancel').onclick = closeModal;
+        document.getElementById('cf-ok').onclick = () => {
+          const checked = document.getElementById('cf-delete-file') ? document.getElementById('cf-delete-file').checked : false;
+          closeModal();
+          onConfirm(checked);
+        };
+      }
+
+      // ─── Data Array Accessor ───────────────────────────────────────────────
+      function getSectionList(scope) {
+        if (scope === 'gallery') return state.data.gallery.sections;
+        if (scope === 'outreach') return state.data.outreach.sections;
+        if (scope === 'special') return state.data.gallery.specialEvents.subsections;
+        return [];
+      }
+
+      // ─── Rendering Helpers ─────────────────────────────────────────────────
+      function renderPhotoGridEditor(scope, secIdx, images) {
+        const list = Array.isArray(images) ? images : [];
+        const tiles = list.map((img, imgIdx) => {
+          const storagePath = window.cacGetStoragePathFromUrl(img.src);
+          const displayLabel = storagePath || img.src;
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+              <div class="relative aspect-square bg-slate-200 overflow-hidden">
+                <img src="${cacEscapeHtml(cacSafeImgSrc(img.src))}" alt="${cacEscapeHtml(img.alt || '')}" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('broken-img-tile')" />
+                <div class="broken-fallback hidden absolute inset-0 bg-red-50 text-red-700 flex-col items-center justify-center p-2 text-center">
+                  <i data-lucide="image-off" class="w-6 h-6 mb-1"></i>
+                  <span class="text-[11px] font-semibold">File not found</span>
+                  <span class="text-[10px] truncate max-w-full opacity-80">${cacEscapeHtml(displayLabel)}</span>
+                </div>
+                ${storagePath ? '<span class="absolute top-1.5 left-1.5 bg-emerald-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">Cloud</span>' : '<span class="absolute top-1.5 left-1.5 bg-slate-700/80 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">Local</span>'}
+                <span class="absolute bottom-1.5 right-1.5 bg-black/60 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">${imgIdx + 1}</span>
+              </div>
+              <div class="p-2 flex flex-col gap-1.5 flex-1">
+                <div class="text-[11px] text-slate-600 truncate" title="${cacEscapeHtml(displayLabel)}">${cacEscapeHtml(displayLabel)}</div>
+                <div class="text-[11px] text-slate-400 truncate" title="${cacEscapeHtml(img.alt || '')}">${cacEscapeHtml(img.alt || 'No caption')}</div>
+                <div class="mt-auto pt-1 flex items-center justify-between gap-1">
+                  <div class="flex items-center gap-0.5">
+                    <button type="button" data-action="move-img" data-scope="${scope}" data-sec="${secIdx}" data-img="${imgIdx}" data-dir="-1" ${imgIdx === 0 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-200 disabled:opacity-30" title="Move left"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-action="move-img" data-scope="${scope}" data-sec="${secIdx}" data-img="${imgIdx}" data-dir="1" ${imgIdx === list.length - 1 ? 'disabled' : ''} class="p-1 rounded hover:bg-slate-200 disabled:opacity-30" title="Move right"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <div class="flex items-center gap-0.5">
+                    <button type="button" data-action="edit-img" data-scope="${scope}" data-sec="${secIdx}" data-img="${imgIdx}" class="p-1 rounded text-cyan-700 hover:bg-cyan-100" title="Edit / Replace photo"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" data-action="del-img" data-scope="${scope}" data-sec="${secIdx}" data-img="${imgIdx}" class="p-1 rounded text-red-600 hover:bg-red-100" title="Delete photo"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            ${tiles}
+            <label data-dropzone="1" data-scope="${scope}" data-sec="${secIdx}" class="border-2 border-dashed border-slate-300 hover:border-cyan-500 hover:bg-cyan-50/50 rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer transition min-h-[150px]">
+              <input type="file" accept="image/*" multiple data-action="upload-imgs" data-scope="${scope}" data-sec="${secIdx}" class="hidden" />
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-cyan-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Upload to Cloud</span>
+              <span class="text-[10px] text-slate-400 mt-0.5">Click or drag &amp; drop</span>
+            </label>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" data-action="add-img-url" data-scope="${scope}" data-sec="${secIdx}" class="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-700 hover:text-cyan-900 bg-cyan-50 hover:bg-cyan-100 px-3 py-1.5 rounded-lg transition">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i> Add by filename or URL
+            </button>
+            <span class="text-[11px] text-slate-400">${list.length} photo${list.length === 1 ? '' : 's'} in this section</span>
+          </div>`;
+      }
+
+      function renderSectionCards(scope, heading, subtitle, addLabel) {
+        const list = getSectionList(scope);
+        const isSpecialSub = scope === 'special';
+
+        const cards = list.map((sec, idx) => {
+          const theme = cacGetTheme(sec.theme || 'red');
+          const badge = !isSpecialSub && sec.badge
+            ? `<span class="inline-flex items-center gap-1 ${theme.badge} text-xs font-semibold px-2.5 py-0.5 rounded-full"><i data-lucide="${cacEscapeHtml(sec.icon || 'image')}" class="w-3 h-3"></i>${cacEscapeHtml(sec.badge)}</span>`
+            : '';
+          return `
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    ${badge}
+                    <h3 class="text-base sm:text-lg font-bold text-primary truncate">${cacEscapeHtml(sec.title)}</h3>
+                  </div>
+                  ${!isSpecialSub && sec.description ? `<p class="text-xs sm:text-sm text-slate-500 line-clamp-2">${cacEscapeHtml(sec.description)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="move-sec" data-scope="${scope}" data-sec="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30" title="Move up"><i data-lucide="arrow-up" class="w-4 h-4"></i></button>
+                  <button type="button" data-action="move-sec" data-scope="${scope}" data-sec="${idx}" data-dir="1" ${idx === list.length - 1 ? 'disabled' : ''} class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30" title="Move down"><i data-lucide="arrow-down" class="w-4 h-4"></i></button>
+                  <button type="button" data-action="edit-sec" data-scope="${scope}" data-sec="${idx}" class="p-2 rounded-lg text-cyan-700 hover:bg-cyan-50" title="Edit section"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                  <button type="button" data-action="del-sec" data-scope="${scope}" data-sec="${idx}" class="p-2 rounded-lg text-red-600 hover:bg-red-50" title="Remove section"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div class="p-4 sm:p-5">
+                ${renderPhotoGridEditor(scope, idx, sec.images)}
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-primary">${cacEscapeHtml(heading)}</h2>
+              <p class="text-sm text-slate-500">${cacEscapeHtml(subtitle)}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-lg cursor-pointer select-none">
+                <input type="checkbox" id="toggle-resize" ${state.autoResize ? 'checked' : ''} class="rounded text-cyan-500" />
+                Auto-resize large uploads
+              </label>
+              <button type="button" data-action="add-sec" data-scope="${scope}" class="inline-flex items-center gap-1.5 bg-cyan-500 hover:bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> ${cacEscapeHtml(addLabel)}
+              </button>
+            </div>
+          </div>
+          <div class="space-y-5">
+            ${cards || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-sm">No sections yet. Click the button above to add one!</div>'}
+          </div>`;
+      }
+
+      function renderSpecialEventsTab() {
+        const sp = state.data.gallery.specialEvents;
+        const isCloud = !!window.cacGetStoragePathFromUrl(sp.coverImage);
+        const headerCard = `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-6">
+            <div class="flex flex-col sm:flex-row gap-4 items-start">
+              <div class="relative w-full sm:w-52 h-36 rounded-xl overflow-hidden bg-slate-200 shrink-0">
+                <img src="${cacEscapeHtml(cacSafeImgSrc(sp.coverImage || 'special_events.jpg'))}" alt="${cacEscapeHtml(sp.coverAlt || 'Special Events')}" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('broken-img-tile')" />
+                <div class="broken-fallback hidden absolute inset-0 bg-red-50 text-red-700 flex-col items-center justify-center p-2 text-center">
+                  <i data-lucide="image-off" class="w-6 h-6 mb-1"></i>
+                  <span class="text-xs font-semibold">Cover not found</span>
+                </div>
+                <span class="absolute top-1.5 left-1.5 ${isCloud ? 'bg-emerald-500' : 'bg-slate-700/80'} text-white text-[10px] font-bold px-1.5 py-0.5 rounded">${isCloud ? 'Cloud' : 'Local'}</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span class="inline-flex items-center gap-1 ${cacGetTheme(sp.theme).badge} text-xs font-semibold px-2.5 py-0.5 rounded-full"><i data-lucide="${cacEscapeHtml(sp.icon || 'star')}" class="w-3 h-3"></i>${cacEscapeHtml(sp.badge || 'Celebrations')}</span>
+                  <h3 class="text-lg font-bold text-primary">${cacEscapeHtml(sp.title || 'Special Events')}</h3>
+                </div>
+                <p class="text-sm text-slate-500 mb-3">${cacEscapeHtml(sp.description || '')}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-action="edit-special-header" class="inline-flex items-center gap-1.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Cover &amp; Details
+                  </button>
+                  <label class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
+                    <input type="file" accept="image/*" data-action="upload-special-cover" class="hidden" />
+                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> Upload New Cover
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+        return headerCard + renderSectionCards(
+          'special',
+          'Special Events Subsections',
+          'These appear when visitors click "View Special Events" on gallery.html.',
+          'Add Event Subsection'
+        );
+      }
+
+      function renderLeaderGroup(groupKey, heading, subtitle) {
+        const list = state.data.gallery[groupKey] || [];
+        const cards = list.map((item, idx) => {
+          const isCloud = !!window.cacGetStoragePathFromUrl(item.src);
+          return `
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+              <div class="relative h-48 bg-slate-200 overflow-hidden">
+                <img src="${cacEscapeHtml(cacSafeImgSrc(item.src))}" alt="${cacEscapeHtml(item.title)}" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('broken-img-tile')" />
+                <div class="broken-fallback hidden absolute inset-0 bg-red-50 text-red-700 flex-col items-center justify-center p-2 text-center">
+                  <i data-lucide="image-off" class="w-6 h-6 mb-1"></i>
+                  <span class="text-xs font-semibold">File not found</span>
+                </div>
+                <span class="absolute top-2 left-2 ${isCloud ? 'bg-emerald-500' : 'bg-slate-700/80'} text-white text-[10px] font-bold px-2 py-0.5 rounded">${isCloud ? 'Cloud' : 'Local'}</span>
+              </div>
+              <div class="p-4 flex-1 flex flex-col gap-1">
+                <h4 class="font-bold text-primary text-sm sm:text-base">${cacEscapeHtml(item.title)}</h4>
+                <p class="text-xs text-cyan-700">${cacEscapeHtml(item.subtitle || '')}</p>
+                <div class="mt-auto pt-3 flex items-center justify-between gap-1">
+                  <div class="flex gap-1">
+                    <button type="button" data-action="move-leader" data-group="${groupKey}" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-30"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                    <button type="button" data-action="move-leader" data-group="${groupKey}" data-idx="${idx}" data-dir="1" ${idx === list.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-30"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                  </div>
+                  <div class="flex gap-1">
+                    <button type="button" data-action="edit-leader" data-group="${groupKey}" data-idx="${idx}" class="p-1.5 rounded-lg text-cyan-700 hover:bg-cyan-50" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button type="button" data-action="del-leader" data-group="${groupKey}" data-idx="${idx}" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Remove"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-xl font-bold text-primary">${cacEscapeHtml(heading)}</h2>
+                <p class="text-sm text-slate-500">${cacEscapeHtml(subtitle)}</p>
+              </div>
+              <button type="button" data-action="add-leader" data-group="${groupKey}" class="inline-flex items-center gap-1.5 bg-cyan-500 hover:bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Card
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cards}</div>
+          </div>`;
+      }
+
+      function renderLeadershipTab() {
+        return renderLeaderGroup('leadership', 'Church Leadership', 'Main featured leadership cards at the top of gallery.html.')
+             + renderLeaderGroup('associatePastors', 'Associate Pastors', 'Grid cards for associate pastors on gallery.html.');
+      }
+
+      function renderMediaTab() {
+        const usedPaths = getReferencedStoragePaths();
+        const header = `
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-primary">Supabase Storage Library</h2>
+              <p class="text-sm text-slate-500">All uploaded files inside bucket <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200">${cacEscapeHtml(cfg.bucket)}</code>.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-action="refresh-media" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-lg text-sm font-medium transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
+              </button>
+              <label class="inline-flex items-center gap-1.5 bg-cyan-500 hover:bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition">
+                <input type="file" accept="image/*" multiple data-action="upload-media-only" class="hidden" />
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i> Upload Photo
+              </label>
+            </div>
+          </div>`;
+
+        if (state.mediaLoading) {
+          return header + '<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">Loading files from Supabase Storage...</div>';
+        }
+        if (state.mediaError) {
+          return header + `<div class="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-6 text-sm">${cacEscapeHtml(state.mediaError)}</div>`;
+        }
+        if (state.mediaItems.length === 0) {
+          return header + '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-sm">No files uploaded to Supabase Storage yet. Upload photos inside any Gallery/Outreach section or click "Upload Photo" above!</div>';
+        }
+
+        const tiles = state.mediaItems.map(item => {
+          const { data: pubData } = sb.storage.from(cfg.bucket).getPublicUrl(item.name);
+          const url = pubData.publicUrl;
+          const inUse = usedPaths.has(item.name);
+          const size = item.metadata && item.metadata.size ? formatBytes(item.metadata.size) : '';
+          return `
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col shadow-sm">
+              <div class="relative aspect-square bg-slate-100 overflow-hidden">
+                <img src="${cacEscapeHtml(url)}" alt="${cacEscapeHtml(item.name)}" class="w-full h-full object-cover" loading="lazy" />
+                <span class="absolute top-1.5 left-1.5 ${inUse ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-slate-950'} text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                  ${inUse ? 'In Use' : 'Unused'}
+                </span>
+              </div>
+              <div class="p-2.5 flex flex-col gap-1.5 flex-1">
+                <div class="text-[11px] font-medium text-slate-700 truncate" title="${cacEscapeHtml(item.name)}">${cacEscapeHtml(item.name)}</div>
+                <div class="text-[10px] text-slate-400">${cacEscapeHtml(size || 'Image')}</div>
+                <div class="mt-auto pt-1 flex items-center justify-between gap-1">
+                  <button type="button" data-action="copy-url" data-url="${cacEscapeHtml(url)}" class="text-[11px] font-semibold text-cyan-700 hover:bg-cyan-50 px-2 py-1 rounded transition">Copy URL</button>
+                  <button type="button" data-action="delete-media-file" data-path="${cacEscapeHtml(item.name)}" data-inuse="${inUse ? '1' : '0'}" class="p-1.5 rounded text-red-600 hover:bg-red-50" title="Delete permanently from Storage">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        return header + `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">${tiles}</div>`;
+      }
+
+      function renderSettingsTab() {
+        const refCount = getReferencedStoragePaths().size;
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="database" class="w-5 h-5"></i></div>
+                <div>
+                  <h2 class="font-bold text-lg text-primary">Supabase Backend Status</h2>
+                  <p class="text-xs text-slate-500">Live Postgres + Storage + Auth (no GitHub rebuild required).</p>
+                </div>
+              </div>
+              <dl class="text-xs space-y-2 bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <div class="flex justify-between gap-2"><dt class="text-slate-500">Project URL</dt><dd class="font-mono text-slate-800 truncate">${cacEscapeHtml(cfg.url)}</dd></div>
+                <div class="flex justify-between gap-2"><dt class="text-slate-500">Storage Bucket</dt><dd class="font-mono text-slate-800">${cacEscapeHtml(cfg.bucket)} (public read, admin write)</dd></div>
+                <div class="flex justify-between gap-2"><dt class="text-slate-500">Database Table</dt><dd class="font-mono text-slate-800">public.site_content (id='${cacEscapeHtml(cfg.contentId)}')</dd></div>
+                <div class="flex justify-between gap-2"><dt class="text-slate-500">Cloud Photos Referenced</dt><dd class="font-semibold text-slate-800">${refCount}</dd></div>
+                <div class="flex justify-between gap-2"><dt class="text-slate-500">Signed-in Admin</dt><dd class="font-semibold text-slate-800 truncate">${cacEscapeHtml(state.user ? state.user.email : '')}</dd></div>
+              </dl>
+              <button type="button" id="btn-reload-db" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-sm font-medium transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reload from Supabase
+              </button>
+            </div>
+
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center"><i data-lucide="file-json" class="w-5 h-5"></i></div>
+                  <div>
+                    <h2 class="font-bold text-lg text-primary">Backup &amp; Restore</h2>
+                    <p class="text-xs text-slate-500">Export or import a JSON snapshot of all sections and photo links.</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-export-json" class="inline-flex items-center gap-1.5 bg-primary hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download site-data.json
+                  </button>
+                  <label class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition">
+                    <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
+                    <i data-lucide="upload" class="w-4 h-4"></i> Import JSON Backup
+                  </label>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl shadow-sm border border-red-200 p-5 sm:p-6 space-y-3">
+                <h3 class="font-bold text-red-700">Reset to Original Default</h3>
+                <p class="text-xs text-slate-600">Loads the built-in default gallery and outreach structure into the editor. Does <strong>not</strong> update Supabase until you click Save Changes.</p>
+                <button type="button" id="btn-reset-default" class="inline-flex items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Editor Data
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function syncTabButtons() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
+        });
+      }
+
+      function renderActiveTab() {
+        syncTabButtons();
+        if (state.activeTab === 'gallery') {
+          mainEl.innerHTML = renderSectionCards('gallery', 'Gallery Page Sections', 'Changes save live to Supabase — no GitHub rebuild needed.', 'Add Gallery Section');
+        } else if (state.activeTab === 'special') {
+          mainEl.innerHTML = renderSpecialEventsTab();
+        } else if (state.activeTab === 'leadership') {
+          mainEl.innerHTML = renderLeadershipTab();
+        } else if (state.activeTab === 'outreach') {
+          mainEl.innerHTML = renderSectionCards('outreach', 'Outreach Page Sections', 'Changes save live to Supabase — no GitHub rebuild needed.', 'Add Outreach Section');
+        } else if (state.activeTab === 'media') {
+          mainEl.innerHTML = renderMediaTab();
+        } else {
+          mainEl.innerHTML = renderSettingsTab();
+          bindSettingsEvents();
+        }
+
+        const resizeToggle = document.getElementById('toggle-resize');
+        if (resizeToggle) {
+          resizeToggle.onchange = () => { state.autoResize = resizeToggle.checked; };
+        }
+        lucide.createIcons();
+      }
+
+      function bindSettingsEvents() {
+        document.getElementById('btn-reload-db').onclick = async () => {
+          try {
+            await loadSiteContentFromSupabase();
+            renderActiveTab();
+            showToast('Reloaded latest content from Supabase.', 'success');
+          } catch (err) {
+            showToast('Reload failed: ' + err.message, 'error');
+          }
+        };
+
+        document.getElementById('btn-export-json').onclick = () => {
+          const blob = new Blob([JSON.stringify(state.data, null, 2) + '\n'], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'site-data.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+          showToast('Downloaded site-data.json backup.', 'success');
+        };
+
+        document.getElementById('input-import-json').onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (!parsed || !parsed.gallery || !parsed.outreach) {
+              throw new Error('File must contain "gallery" and "outreach" keys.');
+            }
+            state.data = parsed;
+            markChanged();
+            renderActiveTab();
+            showToast('Imported JSON backup into editor. Click Save Changes to apply live.', 'success');
+          } catch (err) {
+            showToast('Import failed: ' + err.message, 'error');
+          }
+          e.target.value = '';
+        };
+
+        document.getElementById('btn-reset-default').onclick = () => {
+          confirmAction({
+            title: 'Reset Editor Data?',
+            message: 'This loads the built-in default gallery and outreach structure into the editor. Uploaded Storage files are NOT deleted.',
+            confirmLabel: 'Reset',
+            onConfirm: () => {
+              state.data = deepClone(window.CAC_DEFAULT_DATA);
+              markChanged();
+              renderActiveTab();
+              showToast('Reset editor to default data.', 'info');
+            }
+          });
+        };
+      }
+
+      // ─── Modal Forms (Sections, Photos, Leadership) ────────────────────────
+      function buildThemeAndIconFields(selectedTheme, selectedIcon) {
+        const themeBtns = Object.entries(window.CAC_THEME_MAP).map(([key, t]) => `
+          <button type="button" data-pick-theme="${key}" class="theme-opt flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${key === selectedTheme ? 'border-slate-900 ring-2 ring-cyan-400 bg-slate-50' : 'border-slate-200 hover:bg-slate-50'}">
+            <span class="w-3 h-3 rounded-full" style="background:${t.swatch}"></span>${t.label}
+          </button>`).join('');
+
+        const iconOptions = window.CAC_ICON_OPTIONS.map(ic => `
+          <option value="${ic}" ${ic === selectedIcon ? 'selected' : ''}>${ic}</option>`).join('');
+
+        return `
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Color Theme</label>
+            <input type="hidden" id="sec-theme" value="${cacEscapeHtml(selectedTheme || 'cyan')}" />
+            <div class="flex flex-wrap gap-1.5">${themeBtns}</div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Badge Icon</label>
+            <select id="sec-icon" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500">
+              ${iconOptions}
+            </select>
+          </div>`;
+      }
+
+      function bindThemePicker() {
+        modalBody.querySelectorAll('[data-pick-theme]').forEach(btn => {
+          btn.onclick = () => {
+            document.getElementById('sec-theme').value = btn.getAttribute('data-pick-theme');
+            modalBody.querySelectorAll('[data-pick-theme]').forEach(b => {
+              b.className = b.className.replace('border-slate-900 ring-2 ring-cyan-400 bg-slate-50', 'border-slate-200 hover:bg-slate-50');
+            });
+            btn.className = btn.className.replace('border-slate-200 hover:bg-slate-50', 'border-slate-900 ring-2 ring-cyan-400 bg-slate-50');
+          };
+        });
+      }
+
+      function openSectionModal(scope, secIdx) {
+        const isEdit = secIdx !== null && secIdx !== undefined;
+        const isSpecialSub = scope === 'special';
+        const list = getSectionList(scope);
+        const existing = isEdit ? list[secIdx] : { title: '', badge: '', icon: scope === 'outreach' ? 'hand-heart' : 'camera', theme: 'cyan', description: '', images: [] };
+
+        openModal({
+          title: isEdit ? 'Edit Section' : (isSpecialSub ? 'Add Special Event Subsection' : 'Add New Section'),
+          bodyHtml: `
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Section Title *</label>
+                <input id="sec-title" type="text" value="${cacEscapeHtml(existing.title)}" placeholder="e.g. Choir Anniversary" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none text-sm" />
+              </div>
+              ${!isSpecialSub ? `
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Badge Label</label>
+                <input id="sec-badge" type="text" value="${cacEscapeHtml(existing.badge || '')}" placeholder="e.g. Music Ministry" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea id="sec-desc" rows="3" placeholder="Short caption shown under the section title..." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 outline-none text-sm">${cacEscapeHtml(existing.description || '')}</textarea>
+              </div>
+              ${buildThemeAndIconFields(existing.theme || 'cyan', existing.icon || 'camera')}` : ''}
+            </div>`,
+          footerHtml: `
+            <button type="button" id="m-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button type="button" id="m-save" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-500 hover:bg-cyan-600 text-white">${isEdit ? 'Save Section' : 'Create Section'}</button>`
+        });
+        bindThemePicker();
+
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('m-save').onclick = () => {
+          const title = document.getElementById('sec-title').value.trim();
+          if (!title) return showToast('Please enter a section title.', 'warn');
+          if (isSpecialSub) {
+            if (isEdit) existing.title = title;
+            else list.push({ id: makeUniqueId(title, list), title, images: [] });
+          } else {
+            const badge = document.getElementById('sec-badge').value.trim();
+            const description = document.getElementById('sec-desc').value.trim();
+            const theme = document.getElementById('sec-theme').value || 'cyan';
+            const icon = document.getElementById('sec-icon').value || 'image';
+            if (isEdit) Object.assign(existing, { title, badge, description, theme, icon });
+            else list.push({ id: makeUniqueId(title, list), title, badge, icon, theme, description, images: [] });
+          }
+          closeModal();
+          markChanged();
+          renderActiveTab();
+          showToast(isEdit ? 'Section updated — click Save Changes to publish live.' : 'Section added! Upload photos and click Save Changes.', 'success');
+        };
+      }
+
+      function openEditSpecialHeaderModal() {
+        const sp = state.data.gallery.specialEvents;
+        openModal({
+          title: 'Edit Special Events Header & Cover',
+          bodyHtml: `
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Title *</label>
+                <input id="sec-title" type="text" value="${cacEscapeHtml(sp.title || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Badge Label</label>
+                <input id="sec-badge" type="text" value="${cacEscapeHtml(sp.badge || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <textarea id="sec-desc" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500">${cacEscapeHtml(sp.description || '')}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Cover Image filename or URL</label>
+                <input id="sp-cover" type="text" value="${cacEscapeHtml(sp.coverImage || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              ${buildThemeAndIconFields(sp.theme || 'red', sp.icon || 'star')}
+            </div>`,
+          footerHtml: `
+            <button type="button" id="m-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button type="button" id="m-save" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-500 hover:bg-cyan-600 text-white">Save Header</button>`
+        });
+        bindThemePicker();
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('m-save').onclick = () => {
+          const title = document.getElementById('sec-title').value.trim();
+          if (!title) return showToast('Title is required.', 'warn');
+          sp.title = title;
+          sp.badge = document.getElementById('sec-badge').value.trim();
+          sp.description = document.getElementById('sec-desc').value.trim();
+          sp.coverImage = document.getElementById('sp-cover').value.trim() || 'special_events.jpg';
+          sp.theme = document.getElementById('sec-theme').value || 'red';
+          sp.icon = document.getElementById('sec-icon').value || 'star';
+          closeModal();
+          markChanged();
+          renderActiveTab();
+          showToast('Special Events header updated.', 'success');
+        };
+      }
+
+      function openEditImageModal(scope, secIdx, imgIdx) {
+        const sec = getSectionList(scope)[secIdx];
+        const isAdd = imgIdx === null || imgIdx === undefined;
+        const img = isAdd ? { src: '', alt: `${sec.title} ${(sec.images || []).length + 1}` } : sec.images[imgIdx];
+        const oldStoragePath = isAdd ? null : window.cacGetStoragePathFromUrl(img.src);
+
+        openModal({
+          title: isAdd ? 'Add Photo by Filename / URL' : 'Edit / Replace Photo',
+          bodyHtml: `
+            <div class="space-y-4">
+              <div id="img-modal-preview" class="h-44 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center border border-slate-200">
+                ${img.src ? `<img src="${cacEscapeHtml(cacSafeImgSrc(img.src))}" class="w-full h-full object-contain" alt="" />` : '<span class="text-xs text-slate-400">Preview appears here</span>'}
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Replacement to Supabase Storage</label>
+                <input type="file" accept="image/*" id="m-img-file" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700 file:font-semibold hover:file:bg-cyan-100" />
+                <p id="m-img-upload-status" class="hidden text-[11px] text-cyan-700 mt-1"></p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Filename or Image URL *</label>
+                <input id="m-img-src" type="text" value="${cacEscapeHtml(img.src)}" placeholder="e.g. photo1.jpg or https://..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Caption / Alt Text</label>
+                <input id="m-img-alt" type="text" value="${cacEscapeHtml(img.alt || '')}" placeholder="Describe this photo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+            </div>`,
+          footerHtml: `
+            <button type="button" id="m-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button type="button" id="m-save" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-500 hover:bg-cyan-600 text-white">${isAdd ? 'Add Photo' : 'Save Photo'}</button>`
+        });
+
+        const srcInput = document.getElementById('m-img-src');
+        const previewBox = document.getElementById('img-modal-preview');
+        const statusEl = document.getElementById('m-img-upload-status');
+        const refreshPrev = () => {
+          const url = cacSafeImgSrc(srcInput.value.trim());
+          previewBox.innerHTML = url
+            ? `<img src="${cacEscapeHtml(url)}" class="w-full h-full object-contain" alt="" />`
+            : '<span class="text-xs text-slate-400">Preview appears here</span>';
+        };
+        srcInput.addEventListener('input', refreshPrev);
+
+        document.getElementById('m-img-file').onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = 'Uploading to Supabase Storage...';
+          try {
+            const { publicUrl } = await uploadImageToSupabase(file, sec.id || sec.title);
+            srcInput.value = publicUrl;
+            refreshPrev();
+            statusEl.textContent = 'Uploaded! Click Save Photo to apply.';
+            showToast('Image uploaded to Supabase Storage!', 'success');
+          } catch (err) {
+            statusEl.textContent = 'Upload failed: ' + err.message;
+            showToast('Upload failed: ' + err.message, 'error');
+          }
+        };
+
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('m-save').onclick = async () => {
+          const src = srcInput.value.trim();
+          const alt = document.getElementById('m-img-alt').value.trim();
+          if (!src) return showToast('Please enter a filename/URL or upload a file.', 'warn');
+          if (!/^https?:\/\//i.test(src) && /[\\/]/.test(src)) {
+            return showToast('Local filenames must stay flat in root (no slashes).', 'warn');
+          }
+          if (isAdd) {
+            sec.images.push({ src, alt });
+          } else {
+            img.src = src;
+            img.alt = alt;
+          }
+          closeModal();
+          markChanged();
+          renderActiveTab();
+          if (oldStoragePath && window.cacGetStoragePathFromUrl(src) !== oldStoragePath) {
+            try {
+              await deleteStoragePaths([oldStoragePath]);
+              showToast('Photo replaced & old cloud file deleted.', 'success');
+            } catch (err) {
+              showToast('Photo updated (could not delete old cloud file: ' + err.message + ')', 'warn');
+            }
+          } else {
+            showToast(isAdd ? 'Photo added! Click Save Changes.' : 'Photo updated! Click Save Changes.', 'success');
+          }
+        };
+      }
+
+      function openLeaderModal(groupKey, idx) {
+        const list = state.data.gallery[groupKey];
+        const isAdd = idx === null || idx === undefined;
+        const item = isAdd ? { id: '', src: '', title: '', subtitle: '' } : list[idx];
+        const oldStoragePath = isAdd ? null : window.cacGetStoragePathFromUrl(item.src);
+
+        openModal({
+          title: isAdd ? 'Add Leadership Card' : 'Edit Leadership Card',
+          bodyHtml: `
+            <div class="space-y-3.5">
+              <div id="ld-preview" class="h-44 bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center border border-slate-200">
+                ${item.src ? `<img src="${cacEscapeHtml(cacSafeImgSrc(item.src))}" class="w-full h-full object-contain" alt="" />` : '<span class="text-xs text-slate-400">Preview appears here</span>'}
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Photo to Supabase Storage</label>
+                <input type="file" accept="image/*" id="ld-file" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700 file:font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Image Filename or URL *</label>
+                <input id="ld-src" type="text" value="${cacEscapeHtml(item.src)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Name / Title *</label>
+                <input id="ld-title" type="text" value="${cacEscapeHtml(item.title)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Role / Subtitle</label>
+                <input id="ld-sub" type="text" value="${cacEscapeHtml(item.subtitle || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-cyan-500" />
+              </div>
+            </div>`,
+          footerHtml: `
+            <button type="button" id="m-cancel" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-200">Cancel</button>
+            <button type="button" id="m-save" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-500 hover:bg-cyan-600 text-white">${isAdd ? 'Add Card' : 'Save Card'}</button>`
+        });
+
+        const srcEl = document.getElementById('ld-src');
+        const prev = document.getElementById('ld-preview');
+        const refreshPrev = () => {
+          const u = cacSafeImgSrc(srcEl.value.trim());
+          prev.innerHTML = u ? `<img src="${cacEscapeHtml(u)}" class="w-full h-full object-contain" alt="" />` : '<span class="text-xs text-slate-400">Preview appears here</span>';
+        };
+        srcEl.addEventListener('input', refreshPrev);
+
+        document.getElementById('ld-file').onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            showToast('Uploading photo...', 'info');
+            const { publicUrl } = await uploadImageToSupabase(file, 'leader');
+            srcEl.value = publicUrl;
+            refreshPrev();
+            showToast('Uploaded! Click Save Card to apply.', 'success');
+          } catch (err) {
+            showToast('Upload failed: ' + err.message, 'error');
+          }
+        };
+
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('m-save').onclick = async () => {
+          const src = srcEl.value.trim();
+          const title = document.getElementById('ld-title').value.trim();
+          const subtitle = document.getElementById('ld-sub').value.trim();
+          if (!src || !title) return showToast('Image and Name are required.', 'warn');
+          if (isAdd) list.push({ id: makeUniqueId(title, list), src, title, subtitle });
+          else Object.assign(item, { src, title, subtitle });
+          closeModal();
+          markChanged();
+          renderActiveTab();
+          if (oldStoragePath && window.cacGetStoragePathFromUrl(src) !== oldStoragePath) {
+            try { await deleteStoragePaths([oldStoragePath]); } catch (err) { console.warn(err); }
+          }
+          showToast(isAdd ? 'Leadership card added! Click Save Changes.' : 'Leadership card updated!', 'success');
+        };
+      }
+
+      async function handleBatchUpload(scope, secIdx, fileList) {
+        const sec = getSectionList(scope)[secIdx];
+        if (!sec || !fileList || fileList.length === 0) return;
+        const files = Array.from(fileList);
+        showToast(`Uploading ${files.length} photo${files.length === 1 ? '' : 's'} to Supabase Storage...`, 'info');
+        let added = 0;
+        for (const file of files) {
+          try {
+            const { publicUrl } = await uploadImageToSupabase(file, sec.id || sec.title);
+            const nextNum = (sec.images || []).length + 1;
+            sec.images.push({ src: publicUrl, alt: `${sec.title} ${nextNum}` });
+            added++;
+          } catch (err) {
+            showToast(`Failed: ${err.message}`, 'error');
+          }
+        }
+        if (added > 0) {
+          markChanged();
+          renderActiveTab();
+          const saved = await saveChangesToSupabase(true);
+          if (saved) showToast(`Uploaded ${added} photo${added === 1 ? '' : 's'} & saved live!`, 'success');
+          else showToast(`Uploaded ${added} photo${added === 1 ? '' : 's'} — click Save Changes to publish.`, 'warn');
+        }
+      }
+
+      // ─── Event Wiring ──────────────────────────────────────────────────────
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.getAttribute('data-tab');
+          renderActiveTab();
+          if (state.activeTab === 'media') loadMediaLibrary();
+        });
+      });
+
+      document.getElementById('btn-preview').onclick = () => {
+        markChanged();
+        const target = state.activeTab === 'outreach' ? 'outreach.html?preview=1' : 'gallery.html?preview=1';
+        window.open(target, '_blank');
+      };
+
+      document.getElementById('btn-save').onclick = () => saveChangesToSupabase(false);
+
+      document.getElementById('btn-discard').onclick = () => {
+        confirmAction({
+          title: 'Revert Unsaved Changes?',
+          message: 'All unsaved edits will revert to the last version saved in Supabase.',
+          confirmLabel: 'Revert',
+          onConfirm: () => {
+            state.data = JSON.parse(state.baselineJson);
+            localStorage.removeItem(window.CAC_DRAFT_STORAGE_KEY);
+            updateDirtyStatus();
+            renderActiveTab();
+            showToast('Reverted unsaved changes.', 'info');
+          }
+        });
+      };
+
+      async function handleSignOut() {
+        await sb.auth.signOut();
+        state.user = null;
+        state.isAdmin = false;
+        setView('login');
+      }
+      document.getElementById('btn-signout').onclick = handleSignOut;
+      document.getElementById('unauth-signout').onclick = handleSignOut;
+      document.getElementById('unauth-retry').onclick = () => verifySessionAndBoot();
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const errBox = document.getElementById('login-error');
+        const submitBtn = document.getElementById('login-submit');
+        errBox.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await verifySessionAndBoot();
+        } catch (err) {
+          errBox.textContent = err.message || 'Invalid email or password.';
+          errBox.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> Sign In';
+          lucide.createIcons();
+        }
+      });
+
+      mainEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const scope = btn.getAttribute('data-scope');
+        const secIdx = Number(btn.getAttribute('data-sec'));
+        const imgIdx = Number(btn.getAttribute('data-img'));
+        const dir = Number(btn.getAttribute('data-dir'));
+
+        if (action === 'add-sec') return openSectionModal(scope, null);
+        if (action === 'edit-sec') return openSectionModal(scope, secIdx);
+        if (action === 'del-sec') {
+          const list = getSectionList(scope);
+          const sec = list[secIdx];
+          const cloudPaths = (sec.images || []).map(im => window.cacGetStoragePathFromUrl(im.src)).filter(Boolean);
+          return confirmAction({
+            title: `Remove "${sec.title}"?`,
+            message: `This removes the entire "${sec.title}" section (${(sec.images || []).length} photos).`,
+            extraHtml: cloudPaths.length > 0
+              ? `<label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 cursor-pointer"><input type="checkbox" id="cf-delete-file" checked class="mt-0.5 rounded text-red-600" /><span>Also permanently delete <strong>${cloudPaths.length}</strong> uploaded cloud photo${cloudPaths.length === 1 ? '' : 's'} from Supabase Storage</span></label>`
+              : '',
+            confirmLabel: 'Remove Section',
+            onConfirm: async (deleteFiles) => {
+              list.splice(secIdx, 1);
+              markChanged();
+              renderActiveTab();
+              if (deleteFiles && cloudPaths.length > 0) {
+                try {
+                  await deleteStoragePaths(cloudPaths);
+                  showToast(`Section removed & deleted ${cloudPaths.length} cloud file(s).`, 'success');
+                } catch (err) {
+                  showToast('Section removed (storage cleanup error: ' + err.message + ')', 'warn');
+                }
+              } else {
+                showToast('Section removed. Click Save Changes to publish.', 'info');
+              }
+            }
+          });
+        }
+        if (action === 'move-sec') {
+          const list = getSectionList(scope);
+          const target = secIdx + dir;
+          if (target < 0 || target >= list.length) return;
+          [list[secIdx], list[target]] = [list[target], list[secIdx]];
+          markChanged();
+          renderActiveTab();
+          return;
+        }
+        if (action === 'move-img') {
+          const imgs = getSectionList(scope)[secIdx].images;
+          const target = imgIdx + dir;
+          if (target < 0 || target >= imgs.length) return;
+          [imgs[imgIdx], imgs[target]] = [imgs[target], imgs[imgIdx]];
+          markChanged();
+          renderActiveTab();
+          return;
+        }
+        if (action === 'edit-img') return openEditImageModal(scope, secIdx, imgIdx);
+        if (action === 'add-img-url') return openEditImageModal(scope, secIdx, null);
+        if (action === 'del-img') {
+          const sec = getSectionList(scope)[secIdx];
+          const removed = sec.images[imgIdx];
+          const cloudPath = window.cacGetStoragePathFromUrl(removed.src);
+          return confirmAction({
+            title: 'Delete Photo?',
+            message: `Remove this photo from "${sec.title}"?`,
+            extraHtml: cloudPath
+              ? `<label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 cursor-pointer"><input type="checkbox" id="cf-delete-file" checked class="mt-0.5 rounded text-red-600" /><span>Also permanently delete file <code class="bg-slate-200/70 px-1 rounded">${cacEscapeHtml(cloudPath)}</code> from Supabase Storage</span></label>`
+              : `<p class="text-xs text-slate-500">This is a local repo image (${cacEscapeHtml(removed.src)}). Only the reference is removed.</p>`,
+            confirmLabel: 'Delete Photo',
+            onConfirm: async (deleteFile) => {
+              sec.images.splice(imgIdx, 1);
+              markChanged();
+              renderActiveTab();
+              if (deleteFile && cloudPath) {
+                try {
+                  await deleteStoragePaths([cloudPath]);
+                  showToast('Photo removed & deleted from Supabase Storage.', 'success');
+                } catch (err) {
+                  showToast('Removed from section (storage delete error: ' + err.message + ')', 'warn');
+                }
+              } else {
+                showToast('Photo removed from section. Click Save Changes to publish.', 'info');
+              }
+            }
+          });
+        }
+        if (action === 'edit-special-header') return openEditSpecialHeaderModal();
+        if (action === 'add-leader') return openLeaderModal(btn.getAttribute('data-group'), null);
+        if (action === 'edit-leader') return openLeaderModal(btn.getAttribute('data-group'), Number(btn.getAttribute('data-idx')));
+        if (action === 'del-leader') {
+          const group = btn.getAttribute('data-group');
+          const idx = Number(btn.getAttribute('data-idx'));
+          const item = state.data.gallery[group][idx];
+          const cloudPath = window.cacGetStoragePathFromUrl(item.src);
+          return confirmAction({
+            title: 'Remove Leadership Card?',
+            message: `Remove "${item.title}"?`,
+            extraHtml: cloudPath
+              ? `<label class="flex items-start gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3 cursor-pointer"><input type="checkbox" id="cf-delete-file" checked class="mt-0.5 rounded text-red-600" /><span>Also delete uploaded cloud photo from Supabase Storage</span></label>`
+              : '',
+            confirmLabel: 'Remove',
+            onConfirm: async (deleteFile) => {
+              state.data.gallery[group].splice(idx, 1);
+              markChanged();
+              renderActiveTab();
+              if (deleteFile && cloudPath) {
+                try { await deleteStoragePaths([cloudPath]); } catch (err) { console.warn(err); }
+              }
+            }
+          });
+        }
+        if (action === 'move-leader') {
+          const group = btn.getAttribute('data-group');
+          const idx = Number(btn.getAttribute('data-idx'));
+          const list = state.data.gallery[group];
+          const target = idx + dir;
+          if (target < 0 || target >= list.length) return;
+          [list[idx], list[target]] = [list[target], list[idx]];
+          markChanged();
+          renderActiveTab();
+          return;
+        }
+        if (action === 'refresh-media') return loadMediaLibrary();
+        if (action === 'copy-url') {
+          const url = btn.getAttribute('data-url');
+          navigator.clipboard.writeText(url).then(
+            () => showToast('Public URL copied!', 'success'),
+            () => showToast('Could not copy URL.', 'warn')
+          );
+          return;
+        }
+        if (action === 'delete-media-file') {
+          const path = btn.getAttribute('data-path');
+          const inUse = btn.getAttribute('data-inuse') === '1';
+          return confirmAction({
+            title: 'Delete File from Storage?',
+            message: inUse
+              ? `"${path}" is currently USED by a section on your site. Deleting it will show a broken image until you remove or replace that entry.`
+              : `Permanently delete unused file "${path}" from Supabase Storage?`,
+            confirmLabel: 'Delete Permanently',
+            onConfirm: async () => {
+              try {
+                await deleteStoragePaths([path]);
+                showToast(`Deleted ${path} from Storage.`, 'success');
+                await loadMediaLibrary();
+              } catch (err) {
+                showToast('Delete failed: ' + err.message, 'error');
+              }
+            }
+          });
+        }
+      });
+
+      mainEl.addEventListener('change', async (e) => {
+        const input = e.target;
+        const action = input.getAttribute('data-action');
+        if (action === 'upload-imgs') {
+          await handleBatchUpload(input.getAttribute('data-scope'), Number(input.getAttribute('data-sec')), input.files);
+          input.value = '';
+        } else if (action === 'upload-special-cover' && input.files[0]) {
+          try {
+            showToast('Uploading new Special Events cover...', 'info');
+            const { publicUrl } = await uploadImageToSupabase(input.files[0], 'special-events');
+            state.data.gallery.specialEvents.coverImage = publicUrl;
+            markChanged();
+            renderActiveTab();
+            showToast('New cover uploaded! Click Save Changes to publish.', 'success');
+          } catch (err) {
+            showToast('Upload failed: ' + err.message, 'error');
+          }
+          input.value = '';
+        } else if (action === 'upload-media-only' && input.files && input.files.length > 0) {
+          let count = 0;
+          for (const file of Array.from(input.files)) {
+            try {
+              await uploadImageToSupabase(file, 'media');
+              count++;
+            } catch (err) {
+              showToast('Upload failed: ' + err.message, 'error');
+            }
+          }
+          if (count > 0) {
+            showToast(`Uploaded ${count} file${count === 1 ? '' : 's'} to Media Library.`, 'success');
+            await loadMediaLibrary();
+          }
+          input.value = '';
+        }
+      });
+
+      // Drag-and-drop uploads
+      mainEl.addEventListener('dragover', (e) => {
+        const zone = e.target.closest('[data-dropzone]');
+        if (!zone) return;
+        e.preventDefault();
+        zone.classList.add('drop-active');
+      });
+      mainEl.addEventListener('dragleave', (e) => {
+        const zone = e.target.closest('[data-dropzone]');
+        if (!zone) return;
+        zone.classList.remove('drop-active');
+      });
+      mainEl.addEventListener('drop', async (e) => {
+        const zone = e.target.closest('[data-dropzone]');
+        if (!zone) return;
+        e.preventDefault();
+        zone.classList.remove('drop-active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          await handleBatchUpload(zone.getAttribute('data-scope'), Number(zone.getAttribute('data-sec')), e.dataTransfer.files);
+        }
+      });
+
+      window.addEventListener('beforeunload', (e) => {
+        if (!state.dirty) return;
+        e.preventDefault();
+        e.returnValue = '';
+      });
+
+      // ─── Auth Check & Boot ─────────────────────────────────────────────────
+      async function verifySessionAndBoot() {
+        if (!sb) {
+          authLoadingEl.innerHTML = '<div class="bg-white rounded-2xl shadow-lg p-6 max-w-md text-center text-sm text-red-700">Could not load Supabase client library. Check your internet connection and refresh.</div>';
+          return;
+        }
+        setView('loading');
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          if (!session || !session.user) {
+            setView('login');
+            return;
+          }
+          state.user = session.user;
+          const userEmail = (session.user.email || '').toLowerCase();
+
+          // Check public.site_admins allowlist (enforced by RLS)
+          const { data: adminRow, error: adminErr } = await sb
+            .from('site_admins')
+            .select('email')
+            .eq('email', userEmail)
+            .maybeSingle();
+
+          if (adminErr || !adminRow) {
+            document.getElementById('unauth-email').textContent = userEmail;
+            document.getElementById('unauth-sql').textContent =
+              `insert into public.site_admins (email)\nvalues ('${userEmail}')\non conflict (email) do nothing;`;
+            setView('unauthorized');
+            return;
+          }
+
+          state.isAdmin = true;
+          document.getElementById('footer-email').textContent = userEmail;
+          await loadSiteContentFromSupabase();
+          renderActiveTab();
+          setView('app');
+        } catch (err) {
+          console.error(err);
+          setView('login');
+          const errBox = document.getElementById('login-error');
+          errBox.textContent = err.message || 'Authentication check failed.';
+          errBox.classList.remove('hidden');
+        }
+      }
+
+      verifySessionAndBoot();
+    })();
+  </script>
+</body>
+</html>
